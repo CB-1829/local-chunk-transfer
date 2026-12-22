@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Chunk Transfer</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121826;
+      --surface-2: #182235;
+      --border: #26344d;
+      --text: #e6edf7;
+      --muted: #8ea0bd;
+      --accent: #60a5fa;
+      --accent-strong: #3b82f6;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 14px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      background:
+        radial-gradient(850px 420px at 10% -5%, rgba(59, 130, 246, 0.14), transparent 60%),
+        radial-gradient(700px 360px at 95% 0%, rgba(16, 185, 129, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 28px 18px 48px;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+      letter-spacing: 0.01em;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+
+    .grow {
+      flex: 1 1 260px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0d1320;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: #202e47;
+      border-color: #3d5278;
+    }
+
+    button.primary {
+      background: var(--accent-strong);
+      border-color: var(--accent-strong);
+      color: #fff;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #2563eb;
+      border-color: #2563eb;
+    }
+
+    button.danger {
+      border-color: rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .alert {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+      border: 1px solid transparent;
+    }
+
+    .alert.warn {
+      background: rgba(251, 191, 36, 0.1);
+      border-color: rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+    }
+
+    .alert.error {
+      background: rgba(248, 113, 113, 0.1);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+    }
+
+    .alert.ok {
+      background: rgba(52, 211, 153, 0.1);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #a7f3d0;
+    }
+
+    .alert code {
+      font-family: var(--font-mono);
+      background: rgba(0, 0, 0, 0.28);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .meta-box {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .meta-label {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .meta-val {
+      font-size: 0.96rem;
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      background: #0d1320;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 12px 0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #34d399);
+      transition: width 0.18s ease;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .stat-mini {
+      background: #0d1320;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .stat-mini .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .stat-mini .v {
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: var(--text);
+      margin: 10px 0 14px;
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      width: auto;
+    }
+
+    .log {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-height: 160px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #a9bad6;
+      white-space: pre-wrap;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 600px) {
+      .meta-grid, .stats-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Local Chunk Transfer</h1>
+      <p class="subtitle">Pull large files from your Windows laptop to your tablet over Wi-Fi in resilient chunks.</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Connect to Laptop Sender</h2>
+      <div class="row">
+        <div class="grow">
+          <label for="serverUrl">Laptop Server URL &amp; Port</label>
+          <input id="serverUrl" type="text" placeholder="http://192.168.1.42:8080" autocomplete="off" spellcheck="false" />
+        </div>
+        <div style="width: 110px;">
+          <label for="concurrency">Concurrency</label>
+          <select id="concurrency">
+            <option value="1" selected>1 (safe)</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+          </select>
+        </div>
+        <div style="width: 105px;">
+          <label for="retries">Retries</label>
+          <input id="retries" type="number" min="0" max="10" value="3" />
+        </div>
+        <div>
+          <button id="btnConnect" class="primary" type="button">Connect</button>
+        </div>
+      </div>
+
+      <div id="httpsNotice" class="alert warn hidden"></div>
+      <div id="connectStatus" class="alert error hidden"></div>
+    </section>
+
+    <section id="fileCard" class="card hidden">
+      <h2>2. File Details &amp; Transfer</h2>
+      <div class="meta-grid">
+        <div class="meta-box" style="grid-column: 1 / -1;">
+          <div class="meta-label">Filename</div>
+          <div class="meta-val" id="fileName">—</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Total Size</div>
+          <div class="meta-val" id="fileSize">—</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">Chunks</div>
+          <div class="meta-val" id="chunkInfo">—</div>
+        </div>
+        <div class="meta-box" style="grid-column: 1 / -1;">
+          <div class="meta-label">SHA-256 (from sender)</div>
+          <div class="meta-val mono" id="serverHash">Not provided</div>
+        </div>
+      </div>
+
+      <div id="memoryNote" class="alert warn hidden"></div>
+
+      <label class="checkbox-row hidden" id="streamOptionRow">
+        <input type="checkbox" id="useStreamSave" checked />
+        <span>Stream directly to disk (saves RAM for huge files)</span>
+      </label>
+
+      <div class="row">
+        <button id="btnStart" class="primary" type="button">Download File</button>
+        <button id="btnPause" type="button" class="hidden">Pause</button>
+        <button id="btnSaveAgain" type="button" class="hidden">Save Rebuilt File</button>
+        <button id="btnReset" type="button" class="danger hidden">Reset</button>
+      </div>
+
+      <div class="progress-track" aria-label="Transfer progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-mini">
+          <div class="k">Progress</div>
+          <div class="v" id="statPct">0%</div>
+        </div>
+        <div class="stat-mini">
+          <div class="k">Chunks Done</div>
+          <div class="v" id="statChunks">0 / 0</div>
+        </div>
+        <div class="stat-mini">
+          <div class="k">Speed</div>
+          <div class="v" id="statSpeed">—</div>
+        </div>
+        <div class="stat-mini">
+          <div class="k">ETA</div>
+          <div class="v" id="statEta">—</div>
+        </div>
+      </div>
+
+      <div id="transferAlert" class="alert hidden"></div>
+    </section>
+
+    <section class="card">
+      <h2>Activity Log</h2>
+      <div id="logBox" class="log">Ready. Enter your laptop's URL (e.g. http://192.168.1.42:8080) and click Connect.</div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const serverUrlEl = document.getElementById("serverUrl");
+      const concurrencyEl = document.getElementById("concurrency");
+      const retriesEl = document.getElementById("retries");
+      const btnConnect = document.getElementById("btnConnect");
+      const httpsNotice = document.getElementById("httpsNotice");
+      const connectStatus = document.getElementById("connectStatus");
+
+      const fileCard = document.getElementById("fileCard");
+      const fileNameEl = document.getElementById("fileName");
+      const fileSizeEl = document.getElementById("fileSize");
+      const chunkInfoEl = document.getElementById("chunkInfo");
+      const serverHashEl = document.getElementById("serverHash");
+      const memoryNote = document.getElementById("memoryNote");
+      const streamOptionRow = document.getElementById("streamOptionRow");
+      const useStreamSave = document.getElementById("useStreamSave");
+
+      const btnStart = document.getElementById("btnStart");
+      const btnPause = document.getElementById("btnPause");
+      const btnSaveAgain = document.getElementById("btnSaveAgain");
+      const btnReset = document.getElementById("btnReset");
+
+      const progressFill = document.getElementById("progressFill");
+      const statPct = document.getElementById("statPct");
+      const statChunks = document.getElementById("statChunks");
+      const statSpeed = document.getElementById("statSpeed");
+      const statEta = document.getElementById("statEta");
+      const transferAlert = document.getElementById("transferAlert");
+      const logBox = document.getElementById("logBox");
+
+      const supportsFileSystem = typeof window.showSaveFilePicker === "function";
+
+      let baseUrl = "";
+      let fileInfo = null;
+      let chunkBuffers = [];
+      let completedCount = 0;
+      let bytesDownloaded = 0;
+      let paused = false;
+      let running = false;
+      let rebuiltBlob = null;
+      let startTimeMs = 0;
+      let bytesThisRun = 0;
+      let lastAlertTimer = null;
+
+      function log(msg) {
+        const ts = new Date().toLocaleTimeString();
+        logBox.textContent = `[${ts}] ${msg}\n` + logBox.textContent;
+      }
+
+      function formatBytes(bytes) {
+        if (!Number.isFinite(bytes) || bytes < 0) return "—";
+        if (bytes === 0) return "0 B";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+        return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + " " + units[i];
+      }
+
+      function formatEta(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return "—";
+        if (seconds < 60) return Math.ceil(seconds) + "s";
+        const m = Math.floor(seconds / 60);
+        const s = Math.ceil(seconds % 60);
+        return m >= 60
+          ? `${Math.floor(m / 60)}h ${m % 60}m`
+          : `${m}m ${s}s`;
+      }
+
+      function normalizeBaseUrl(raw) {
+        let u = (raw || "").trim();
+        if (!u) return "";
+        if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+        return u.replace(/\/+$/, "");
+      }
+
+      function showAlert(el, kind, html) {
+        el.className = `alert ${kind}`;
+        el.innerHTML = html;
+        el.classList.remove("hidden");
+      }
+
+      function hideAlert(el) {
+        el.classList.add("hidden");
+      }
+
+      function initDefaultUrl() {
+        if (window.location.protocol === "http:") {
+          serverUrlEl.value = window.location.origin;
+        } else {
+          serverUrlEl.value = "http://192.168.1.100:8080";
+          showAlert(
+            httpsNotice,
+            "warn",
+            "You opened this page over <strong>HTTPS</strong>. Some mobile browsers block requests to an <code>http://</code> laptop port (mixed content / Private Network Access). If Connect fails, open <code>http://&lt;laptop-ip&gt;:8080</code> directly in your tablet browser instead."
+          );
+        }
+      }
+
+      function updateProgressUI() {
+        if (!fileInfo) return;
+        const total = fileInfo.total_chunks || 0;
+        const pct = fileInfo.size > 0 ? Math.min(100, (bytesDownloaded / fileInfo.size) * 100) : 100;
+        progressFill.style.width = pct.toFixed(2) + "%";
+        statPct.textContent = pct.toFixed(1) + "%";
+        statChunks.textContent = `${completedCount} / ${total}`;
+
+        if (running && bytesThisRun > 0) {
+          const elapsedSec = Math.max(0.1, (Date.now() - startTimeMs) / 1000);
+          const bps = bytesThisRun / elapsedSec;
+          statSpeed.textContent = formatBytes(bps) + "/s";
+          const remaining = Math.max(0, fileInfo.size - bytesDownloaded);
+          statEta.textContent = bps > 0 ? formatEta(remaining / bps) : "—";
+        } else if (completedCount === total && total > 0) {
+          statEta.textContent = "Done";
+        }
+      }
+
+      function resetTransferState() {
+        chunkBuffers = fileInfo ? new Array(fileInfo.total_chunks).fill(null) : [];
+        completedCount = 0;
+        bytesDownloaded = 0;
+        bytesThisRun = 0;
+        rebuiltBlob = null;
+        paused = false;
+        running = false;
+        btnStart.textContent = "Download File";
+        btnStart.disabled = false;
+        btnPause.classList.add("hidden");
+        btnSaveAgain.classList.add("hidden");
+        btnReset.classList.add("hidden");
+        statSpeed.textContent = "—";
+        statEta.textContent = "—";
+        hideAlert(transferAlert);
+        updateProgressUI();
+      }
+
+      async function connectToServer() {
+        hideAlert(connectStatus);
+        const url = normalizeBaseUrl(serverUrlEl.value);
+        if (!url) {
+          showAlert(connectStatus, "error", "Enter your laptop's server URL (e.g. <code>http://192.168.1.42:8080</code>).");
+          return;
+        }
+        serverUrlEl.value = url;
+        btnConnect.disabled = true;
+        btnConnect.textContent = "Connecting…";
+
+        try {
+          const resp = await fetch(`${url}/info`, { cache: "no-store" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const info = await resp.json();
+          baseUrl = url;
+          fileInfo = info;
+
+          fileNameEl.textContent = info.name || "download.bin";
+          fileSizeEl.textContent = `${formatBytes(info.size)} (${info.size.toLocaleString()} B)`;
+          chunkInfoEl.textContent = `${info.total_chunks} × ${formatBytes(info.chunk_size)}`;
+          serverHashEl.textContent = info.sha256 || "Not provided (skipped for faster startup)";
+
+          if (supportsFileSystem && info.size >= 150 * 1024 * 1024) {
+            streamOptionRow.classList.remove("hidden");
+            useStreamSave.checked = true;
+          } else if (supportsFileSystem) {
+            streamOptionRow.classList.remove("hidden");
+            useStreamSave.checked = false;
+          } else {
+            streamOptionRow.classList.add("hidden");
+          }
+
+          if (info.size >= 500 * 1024 * 1024) {
+            showAlert(
+              memoryNote,
+              "warn",
+              `Large file detected (<strong>${formatBytes(info.size)}</strong>). ${
+                supportsFileSystem
+                  ? "Keep <strong>Stream directly to disk</strong> enabled to avoid running out of browser RAM."
+                  : "Mobile browsers without File System Access rebuild the file in RAM—close other tabs before downloading."
+              }`
+            );
+          } else {
+            hideAlert(memoryNote);
+          }
+
+          fileCard.classList.remove("hidden");
+          resetTransferState();
+          log(`Connected to ${baseUrl} — ${info.name} (${formatBytes(info.size)}, ${info.total_chunks} chunks).`);
+        } catch (err) {
+          const blockedHint =
+            window.location.protocol === "https:" && /^http:\/\//i.test(url)
+              ? `<br><br><strong>Likely cause:</strong> Your browser blocked an <code>http://</code> local LAN request from an <code>https://</code> page (GitHub Pages). Open <code>${url}</code> directly in your tablet browser as an instant fallback.`
+              : `<br><br>Check that <code>sender.py</code> is running, both devices are on the same Wi-Fi, and Windows Firewall allows Python on Private networks.`;
+          showAlert(connectStatus, "error", `Could not reach <code>${url}/info</code> (${err.message}).${blockedHint}`);
+          log(`Connection failed: ${err.message}`);
+        } finally {
+          btnConnect.disabled = false;
+          btnConnect.textContent = "Connect";
+        }
+      }
+
+      async function fetchChunkWithRetry(index, maxRetries) {
+        let attempt = 0;
+        while (true) {
+          try {
+            const resp = await fetch(`${baseUrl}/chunk?index=${index}`, { cache: "no-store" });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.arrayBuffer();
+          } catch (err) {
+            attempt++;
+            if (attempt > maxRetries || paused) {
+              throw err;
+            }
+            const waitMs = Math.min(4000, 450 * attempt);
+            log(`Chunk ${index} failed (${err.message}), retrying (${attempt}/${maxRetries}) in ${waitMs}ms…`);
+            await new Promise((r) => setTimeout(r, waitMs));
+          }
+        }
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const a = document.createElement("a");
+        const objectUrl = URL.createObjectURL(blob);
+        a.href = objectUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 15000);
+      }
+
+      async function verifySha256(blob, expectedHex) {
+        if (!expectedHex || !window.crypto || !window.crypto.subtle) return null;
+        if (blob.size > 400 * 1024 * 1024) {
+          log("Skipping in-browser SHA-256 check on >400 MB Blob to conserve mobile RAM.");
+          return null;
+        }
+        try {
+          log("Computing SHA-256 checksum…");
+          const buf = await blob.arrayBuffer();
+          const digest = await crypto.subtle.digest("SHA-256", buf);
+          const hex = Array.from(new Uint8Array(digest))
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
+          return { match: hex.toLowerCase() === expectedHex.toLowerCase(), hex };
+        } catch (err) {
+          log(`SHA-256 check skipped (${err.message}).`);
+          return null;
+        }
+      }
+
+      async function runStreamDownload() {
+        const maxRetries = Math.max(0, parseInt(retriesEl.value, 10) || 0);
+        const handle = await window.showSaveFilePicker({ suggestedName: fileInfo.name });
+        const writable = await handle.createWritable();
+
+        try {
+          running = true;
+          paused = false;
+          startTimeMs = Date.now();
+          bytesThisRun = 0;
+          completedCount = 0;
+          bytesDownloaded = 0;
+
+          btnStart.disabled = true;
+          btnPause.classList.remove("hidden");
+          btnReset.classList.remove("hidden");
+
+          for (let i = 0; i < fileInfo.total_chunks; i++) {
+            if (paused) {
+              await writable.abort();
+              showAlert(transferAlert, "warn", "Streamed transfer paused and aborted. Click Download File to restart streaming.");
+              log("Streaming download paused/aborted.");
+              return;
+            }
+            const buf = await fetchChunkWithRetry(i, maxRetries);
+            await writable.write(buf);
+            completedCount++;
+            bytesDownloaded += buf.byteLength;
+            bytesThisRun += buf.byteLength;
+            updateProgressUI();
+          }
+
+          await writable.close();
+          showAlert(transferAlert, "ok", `Saved <strong>${fileInfo.name}</strong> directly to disk (${formatBytes(bytesDownloaded)}).`);
+          log(`Completed streaming save of ${fileInfo.name} (${formatBytes(bytesDownloaded)}).`);
+        } catch (err) {
+          try { await writable.abort(); } catch (_) {}
+          showAlert(transferAlert, "error", `Transfer error: ${err.message}`);
+          log(`Stream transfer failed: ${err.message}`);
+        } finally {
+          running = false;
+          btnStart.disabled = false;
+          btnPause.classList.add("hidden");
+          updateProgressUI();
+        }
+      }
+
+      async function runMemoryDownload() {
+        const concurrency = Math.max(1, Math.min(4, parseInt(concurrencyEl.value, 10) || 1));
+        const maxRetries = Math.max(0, parseInt(retriesEl.value, 10) || 0);
+        const pending = [];
+        for (let i = 0; i < fileInfo.total_chunks; i++) {
+          if (chunkBuffers[i] === null) pending.push(i);
+        }
+
+        if (pending.length === 0 && rebuiltBlob) {
+          triggerBlobDownload(rebuiltBlob, fileInfo.name);
+          return;
+        }
+
+        running = true;
+        paused = false;
+        startTimeMs = Date.now();
+        bytesThisRun = 0;
+        hideAlert(transferAlert);
+
+        btnStart.disabled = true;
+        btnPause.classList.remove("hidden");
+        btnReset.classList.remove("hidden");
+
+        let cursor = 0;
+        let failed = false;
+        let failureMessage = "";
+
+        async function worker() {
+          while (cursor < pending.length && !paused && !failed) {
+            const idx = pending[cursor++];
+            try {
+              const buf = await fetchChunkWithRetry(idx, maxRetries);
+              chunkBuffers[idx] = buf;
+              completedCount++;
+              bytesDownloaded += buf.byteLength;
+              bytesThisRun += buf.byteLength;
+              updateProgressUI();
+            } catch (err) {
+              failed = true;
+              failureMessage = `Chunk ${idx} failed: ${err.message}`;
+            }
+          }
+        }
+
+        const workers = [];
+        for (let w = 0; w < Math.min(concurrency, pending.length); w++) {
+          workers.push(worker());
+        }
+        await Promise.all(workers);
+
+        running = false;
+        btnPause.classList.add("hidden");
+        btnStart.disabled = false;
+
+        if (paused) {
+          btnStart.textContent = "Resume Download";
+          showAlert(transferAlert, "warn", `Paused at <strong>${completedCount} / ${fileInfo.total_chunks}</strong> chunks. Click <strong>Resume Download</strong> to continue.`);
+          log(`Paused at chunk ${completedCount}/${fileInfo.total_chunks}.`);
+          return;
+        }
+
+        if (failed) {
+          btnStart.textContent = "Resume / Retry Failed";
+          showAlert(transferAlert, "error", `${failureMessage}. Already downloaded chunks are kept—click <strong>Resume / Retry Failed</strong> to continue.`);
+          log(failureMessage);
+          return;
+        }
+
+        // All chunks ready!
+        log("All chunks downloaded. Rebuilding file…");
+        rebuiltBlob = new Blob(chunkBuffers, { type: "application/octet-stream" });
+        btnSaveAgain.classList.remove("hidden");
+        btnStart.textContent = "Download Complete";
+        btnStart.disabled = true;
+
+        const hashCheck = await verifySha256(rebuiltBlob, fileInfo.sha256);
+        if (hashCheck && !hashCheck.match) {
+          showAlert(transferAlert, "error", `SHA-256 mismatch! Expected <code>${fileInfo.sha256.slice(0, 16)}…</code>, got <code>${hashCheck.hex.slice(0, 16)}…</code>. Click Reset and retry.`);
+          log("SHA-256 mismatch detected.");
+          return;
+        }
+
+        triggerBlobDownload(rebuiltBlob, fileInfo.name);
+        const hashNote = hashCheck && hashCheck.match ? " (SHA-256 verified)" : "";
+        showAlert(transferAlert, "ok", `Finished downloading <strong>${fileInfo.name}</strong>${hashNote}! If your browser didn't prompt to save, tap <strong>Save Rebuilt File</strong>.`);
+        log(`Download complete: ${fileInfo.name}${hashNote}.`);
+        updateProgressUI();
+      }
+
+      btnConnect.addEventListener("click", connectToServer);
+      serverUrlEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") connectToServer();
+      });
+
+      btnStart.addEventListener("click", () => {
+        if (!fileInfo || running) return;
+        if (supportsFileSystem && !streamOptionRow.classList.contains("hidden") && useStreamSave.checked) {
+          runStreamDownload().catch((err) => {
+            if (err && err.name !== "AbortError") {
+              showAlert(transferAlert, "error", `Could not start disk stream: ${err.message}`);
+            }
+          });
+        } else {
+          runMemoryDownload();
+        }
+      });
+
+      btnPause.addEventListener("click", () => {
+        paused = true;
+      });
+
+      btnSaveAgain.addEventListener("click", () => {
+        if (rebuiltBlob && fileInfo) {
+          triggerBlobDownload(rebuiltBlob, fileInfo.name);
+        }
+      });
+
+      btnReset.addEventListener("click", () => {
+        if (running) return;
+        resetTransferState();
+        log("Transfer reset.");
+      });
+
+      initDefaultUrl();
+
+      // Auto-connect if served directly from the laptop sender over HTTP
+      if (window.location.protocol === "http:") {
+        connectToServer();
+      }
+    })();
+  </script>
+</body>
+</html>
